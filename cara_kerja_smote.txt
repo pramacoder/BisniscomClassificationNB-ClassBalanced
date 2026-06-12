@@ -1,0 +1,64 @@
+CARA KERJA SMOTE (SYNTHETIC MINORITY OVER-SAMPLING TECHNIQUE) PADA KLASIFIKASI TEKS BERITA BISNIS.COM
+=============================================================================================
+
+Dalam proyek klasifikasi berita Bisnis.com ini, representasi teks berita telah diubah menjadi bentuk numerik menggunakan TF-IDF Vectorizer dengan batas 10.000 fitur (kata/n-gram teratas). Ini berarti setiap artikel berita direpresentasikan sebagai sebuah titik/vektor numerik di dalam ruang koordinat berdimensi 10.000.
+
+Ketika Anda menerapkan SMOTE pada data latih, algoritma ini tidak menambah data dengan menyalin artikel asli, melainkan MEMBUAT VEKTOR ARTIKEL BARU SECARA SINTETIS di dalam ruang koordinat TF-IDF tersebut.
+
+Berikut adalah langkah-langkah detail cara kerja SMOTE dalam kasus ini:
+
+1. MENENTUKAN TARGET PENYEIMBANGAN
+---------------------------------
+Misalkan pada data latih (train set) sebelum diseimbangkan:
+* Kelas terbesar (Transportasi & Logistik) memiliki 2.799 artikel (ini menjadi target jumlah sampel).
+* Kategori terkecil (Keuangan Negara & Pajak) hanya memiliki 368 artikel.
+* SMOTE bertugas untuk menghasilkan 2.431 sampel baru secara sintetis untuk kategori Keuangan Negara & Pajak agar jumlahnya seimbang menjadi 2.799.
+
+2. MENCARI TETANGGA TERDEKAT (k-Nearest Neighbors)
+--------------------------------------------------
+Untuk setiap titik artikel asli (A) dalam kategori Keuangan Negara & Pajak:
+1. SMOTE mengukur jarak (Euclidean) dari titik A ke seluruh artikel lainnya yang berada di kategori Keuangan Negara & Pajak.
+2. SMOTE memilih sejumlah k tetangga terdekat (defaultnya k = 5). Misalkan salah satu tetangga terdekat yang terpilih adalah titik artikel B.
+
+3. MELAKUKAN INTERPOLASI (Membuat Titik Sintetis Baru)
+------------------------------------------------------
+SMOTE akan menarik garis imajiner yang menghubungkan titik A dan titik B di ruang koordinat TF-IDF. Kemudian, SMOTE meletakkan titik baru (C) secara acak di sepanjang garis tersebut menggunakan rumus:
+
+    Vektor Baru C = A + lambda * (B - A)
+
+* Di mana lambda adalah bilangan acak antara 0 dan 1.
+* Vektor C inilah yang menjadi sampel latih baru bagi model.
+
+
+ANALOGI PADA FITUR KATA (TF-IDF)
+================================
+Secara praktis di dalam ruang fitur kata:
+* Misalkan artikel A sering menggunakan kata-kata: ['pajak', 'dirjen', 'anggaran'] dengan bobot TF-IDF tinggi.
+* Misalkan artikel B (tetangganya) sering menggunakan kata-kata: ['apbn', 'sri mulyani', 'anggaran'] dengan bobot TF-IDF tinggi.
+* Vektor sintetis C yang dihasilkan SMOTE akan memiliki kombinasi bobot TF-IDF menengah dari kedua artikel tersebut, yaitu memiliki bobot untuk kata: ['pajak', 'dirjen', 'apbn', 'sri mulyani', 'anggaran'].
+
+Hal ini membantu model machine learning (Logistic Regression) mempelajari bahwa kombinasi kata-kata tersebut adalah karakteristik kuat untuk mendeteksi berita bertopik Keuangan Negara & Pajak, meskipun kombinasi persis tersebut tidak ada di dokumen asli Anda.
+
+
+PERBEDAAN SMOTE VS RANDOM OVER-SAMPLING (ROS) PADA KASUS KLASIFIKASI TEKS
+=========================================================================
+
++--------------------+-------------------------------------+-------------------------------------+
+| Karakteristik      | Random Over-Sampling (ROS)          | SMOTE                               |
++--------------------+-------------------------------------+-------------------------------------+
+| Metode Penambahan  | Menyalin ulang artikel asli yang    | Membuat titik vektor baru yang      |
+|                    | sudah ada secara persis (duplikasi) | merupakan perpaduan dari artikel-   |
+|                    |                                     | artikel sejenis (interpolasi).      |
++--------------------+-------------------------------------+-------------------------------------+
+| Dampak Overfitting | Berisiko membuat model mengalami    | Mengurangi risiko overfitting       |
+|                    | overfitting karena menghafal kata-  | karena memperkenalkan variasi bobot |
+|                    | kata dari dokumen minoritas yang    | kata baru yang melatih generalisasi |
+|                    | sama secara berulang-ulang.         | model.                              |
++--------------------+-------------------------------------+-------------------------------------+
+| Keterbacaan        | Data latih baru tetap merupakan     | Data latih baru berupa vektor angka |
+|                    | artikel nyata yang bisa dibaca      | di ruang TF-IDF. Vektor ini tidak   |
+|                    | kembali oleh manusia.               | bisa dikonversi kembali menjadi     |
+|                    |                                     | kalimat yang dapat dibaca manusia.  |
++--------------------+-------------------------------------+-------------------------------------+
+
+Catatan: Pada sel TAHAP 6 di Jupyter Notebook Anda, kode untuk SMOTE sudah dituliskan dan dapat diaktifkan dengan menghapus tanda komentar (#) untuk membandingkan performanya secara langsung dengan Random Over-Sampler.
